@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('docs/assets/staff-management.js','utf8'),reportSource=fs.readFileSync('docs/assets/program-dashboard.js','utf8');
+const data={role:'admin',events:[
+{id:'a',name_en:'QA & A',event_date:'2026-12-01',event_type:'course',cycle_code:'C',location:'Test',published:true},
+{id:'b',name_en:'QA Session B',event_date:'2026-12-02',event_type:'course',cycle_code:'C',published:false},
+{id:'c',name_en:'Future',event_date:'2027-01-01',event_type:'special',published:false}],
+people:[{id:'p1',kind:'participant',name:'Synthetic One'},{id:'p2',kind:'participant',name:'Synthetic Two'}],
+enrollments:[{id:'r1',event_id:'a',person_id:'p1'},{id:'r2',event_id:'b',person_id:'p1'},{id:'r3',event_id:'a',person_id:'p2'},{id:'r4',event_id:'c',person_id:'p2'}],
+attendance:[{enrollment_id:'r1',status:'checked_in'},{enrollment_id:'r2',status:'checked_in'},{enrollment_id:'r3',status:'checked_in',voided:true}]};
+let renders=0,writes=[],events={};
+const ctx={S:{page:'other',tab:'overview',event:'a',data,lang:'en'},t:(_,en)=>en,name:e=>e?.name_en||'',esc:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),empty:x=>x,p0Today:()=>'2026-12-28',p0Normalize:x=>String(x).toLowerCase(),selectedEvent:()=>data.events.find(e=>e.id===ctx.S.event),normalizedVisitRows:()=>[],visitSeconds:()=>0,visitDuration:s=>s+' seconds',table:(h,r)=>h.join('|')+r.join(''),btn:(title,action,id)=>title+action+id,stat:(title,n)=>title+n,staffOverview:()=>'',eventsPage:()=>'<legacy>',editEvent:()=>{},command:async(action,d)=>{writes.push({action,d});if(action==='save_event'){data.events.push({id:'new',name_en:'Synthetic New',event_date:'2026-12-29',published:false});return {id:'new'};}return {ok:true};},isCheckinDesk:()=>data.role==='checkin',render:()=>renders++,document:{addEventListener:(type,fn)=>{events[type]=fn;}}};
+vm.createContext(ctx);vm.runInContext(reportSource,ctx);vm.runInContext(source,ctx);ctx.S.page='staff';
+assert.equal(ctx.S.programScope,'all');assert.equal(ctx.programEngagement(data.events).unique,1);assert.equal(ctx.programEngagement(data.events).repeat,1);
+assert.deepEqual(Array.from(ctx.managementEvents(),e=>e.id),['c','b','a']);ctx.S.managementPublication='draft';assert.deepEqual(Array.from(ctx.managementEvents(),e=>e.id),['c','b']);ctx.S.managementPublication='all';ctx.S.managementQuery='QA &';assert.deepEqual(Array.from(ctx.managementEvents(),e=>e.id),['a']);ctx.S.managementQuery='';ctx.S.managementPeriod='upcoming';assert.deepEqual(Array.from(ctx.managementEvents(),e=>e.id),['c']);ctx.S.managementPeriod='all';
+const html=ctx.eventsPage();assert(html.includes('New event'));assert(html.includes('QA &amp; A'));assert(html.includes('1 / 2'));assert(html.includes('1 not recorded'));assert(html.includes('Future'));assert(html.includes('data-management-event="a"'));
+ctx.S.programScope='cycle:C';assert.equal(ctx.programEvents().length,2);ctx.S.programScope='event:c';assert.equal(ctx.programEvents()[0].id,'c');ctx.S.programScope='all';
+(async()=>{ctx.S.managementPeriod='past';await ctx.command('save_event',{id:'',name_zh:'Synthetic New'});assert.equal(writes.length,1);assert.equal(ctx.S.event,'new');assert.equal(ctx.S.tab,'events');assert.equal(ctx.S.managementPeriod,'all');assert.equal(renders,1);data.role='checkin';assert.equal(vm.runInContext("managementAllowed()",ctx),false);assert.equal(ctx.eventsPage(),'<legacy>');console.log('PASS Event management: saved-record counts, filters, escaped output, scope, permission guard, and selecting a newly saved event.');})().catch(e=>{console.error(e);process.exitCode=1;});
