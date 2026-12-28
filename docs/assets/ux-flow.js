@@ -15,7 +15,7 @@ chrome=function(){
   const directory=existing?.querySelector('[data-tab="directory"]'),attendance=existing?.querySelector('[data-tab="attendance"]'),archive=existing?.querySelector('[data-archive-tab="archive"]'),access=existing?.querySelector('[data-tab="access"]');
   const wrap=document.createElement('div');wrap.className='workflowNav uxNav';
   const primary=document.createElement('div');primary.className='uxPrimary';primary.setAttribute('aria-label',t('工作區','Workspaces'));
-  primary.innerHTML=uxButton('learners','學員簽到','Participant check-in')+uxButton('service','志工','Volunteers',uxVolunteerTabs.has(S.tab))+uxButton('overview','總覽','Overview');wrap.append(primary);
+  primary.innerHTML=uxButton('overview','數據總覽','Dashboard')+uxButton('learners','學員簽到','Participant check-in')+uxButton('service','志工','Volunteers',uxVolunteerTabs.has(S.tab));wrap.append(primary);
   const more=uxMore(t('更多工具','More tools'),'uxNavigationMore');
   const secondary=document.createElement('div');secondary.className='secondaryWorkflowNav uxSecondary';
   for(const button of [directory,attendance,archive,access])if(button)secondary.append(button);
@@ -27,7 +27,7 @@ chrome=function(){
  const brand=$('#topbar .volBrand small');if(brand)brand.textContent=t('工作人員工作區','STAFF WORKSPACE');
 };
 const uxPreviousStats=participantStatsHTML;
-participantStatsHTML=function(){const f=uxFragment(uxPreviousStats());f.querySelector('h2')?.remove();const section=f.querySelector('.p0Session');section.classList.add('uxCompactStats');const info=uxMore(t('統計與更新說明','How counts work'),'uxCountHelp');for(const e of [...section.querySelectorAll('.p0StatsNote,.p0Sync')])info.append(e);section.append(info);return uxHTML(f);};
+participantStatsHTML=function(){const f=uxFragment(uxPreviousStats());f.querySelector('h2')?.remove();const section=f.querySelector('.p0Session');section.classList.add('uxCompactStats');const info=uxMore(t('統計與更新說明','How counts work'),'uxCountHelp');const note=section.querySelector('.p0StatsNote');if(note)info.append(note);section.append(info);return uxHTML(f);};
 // One entry point; both master search and the final same-name safeguard stay enforced.
 const uxPreviousLearnerPage=learnerPage;
 learnerPage=function(){

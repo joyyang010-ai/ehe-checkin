@@ -40,4 +40,4 @@ document.addEventListener('click',event=>{
 render();
 
 // Keep attendance current without interrupting an open editor or search.
-setInterval(()=>{if(S.page==='staff'&&S.data&&!isCheckinDesk()&&['bookings','service'].includes(S.tab)&&!S.busy&&!$('#modal').open&&document.visibilityState==='visible'&&!document.activeElement?.matches('input,select,textarea'))refresh();},20000);
+setInterval(()=>{if(S.page==='staff'&&S.data&&['overview','learners','bookings','service'].includes(S.tab)&&!S.busy&&!$('#modal').open&&document.visibilityState==='visible'&&!document.activeElement?.matches('input,select,textarea'))refresh();},20000);
